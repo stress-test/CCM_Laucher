@@ -1,0 +1,31 @@
+name: Báo lỗi launcher
+description: Cài đặt, Java, đăng nhập, khởi chạy hoặc hiển thị
+title: "[Lỗi] "
+body:
+  - type: markdown
+    attributes:
+      value: "Repo công khai. Không đưa mật khẩu, token, email, cookie, tệp tài khoản hoặc nhật ký chưa che thông tin vào báo cáo."
+  - type: input
+    id: device
+    attributes:
+      label: Điện thoại, bộ xử lý, RAM và Android
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Bản launcher hoặc mã commit, bản Minecraft, Java và trình kết xuất
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Kết quả mong đợi và điều thực sự xảy ra
+    validations:
+      required: true

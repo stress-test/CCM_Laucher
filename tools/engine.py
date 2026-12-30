@@ -45,6 +45,11 @@ if digest.hexdigest() != "407957a2b74ce66f786babe9d7f97383e600f3eb84cabcbe96a4b3
 if root.exists():
     shutil.rmtree(root)
 for rel, data in inputs.items():
+    # Keep the base, Vietnamese, English and landscape resources in this distribution.
+    if rel.startswith("res/values-") and not rel.startswith(
+        ("res/values-vi/", "res/values-en-rGB/", "res/values-land/")
+    ):
+        continue
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
