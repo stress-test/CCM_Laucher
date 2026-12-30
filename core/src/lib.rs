@@ -144,6 +144,11 @@ fn options(p: &Plan, old: &str) -> String {
     text
 }
 fn request(input: &str) -> Option<String> {
+    if let Some(name) = input.strip_prefix("offline-name|") {
+        return ((3..=16).contains(&name.len())
+            && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'))
+        .then(|| name.to_owned());
+    }
     let (header, body) = input.split_once('\n').unwrap_or((input, ""));
     let mut args = header.split('|');
     let cmd = args.next()?;
@@ -158,13 +163,18 @@ fn request(input: &str) -> Option<String> {
     }
     if cmd == "next" {
         let state = args.next()?.parse::<u32>().ok()?;
-        // Sign-in, valid session, sufficient storage, installed runtime, verified data.
+        // Selected profile, valid Microsoft session, space, Java, prepared, local, installed.
+        // A local profile never refreshes credentials or installs game data.
+        let local = state & 32 != 0;
         return Some(
             match state {
                 s if s & 1 == 0 => "login",
-                s if s & 2 == 0 => "refresh",
+                s if local && s & 64 == 0 => "missing-game",
+                s if local && s & 8 == 0 => "missing-java",
+                s if !local && s & 2 == 0 => "refresh",
                 s if s & 4 == 0 => "space",
                 s if s & 8 == 0 => "runtime",
+                s if local && s & 16 == 0 => "local-files",
                 s if s & 16 == 0 => "files",
                 _ => "play",
             }
@@ -285,6 +295,56 @@ mod tests {
             (31, "play"),
         ] {
             assert_eq!(request(&format!("next|{flags}")).unwrap(), state)
+        }
+    }
+    #[test]
+    fn offline_names() {
+        for name in ["CCM", "L_a_2026", "0123456789abcdef"] {
+            assert_eq!(
+                request(&format!("offline-name|{name}")).as_deref(),
+                Some(name)
+            );
+        }
+        for name in [
+            "",
+            "ab",
+            "0123456789abcdefg",
+            "Demo.Player",
+            "../A",
+            "Lá1",
+            "a b",
+            "aba\n",
+            "a|b",
+        ] {
+            assert!(request(&format!("offline-name|{name}")).is_none());
+        }
+    }
+    #[test]
+    fn local_never_requests_network() {
+        for flags in 32..128 {
+            if flags & 32 == 0 {
+                continue;
+            }
+            let step = request(&format!("next|{flags}")).unwrap();
+            assert!(matches!(
+                step.as_str(),
+                "login" | "missing-game" | "missing-java" | "space" | "local-files" | "play"
+            ));
+            assert_eq!(
+                step == "play",
+                flags & (1 | 4 | 8 | 16 | 64) == (1 | 4 | 8 | 16 | 64)
+            );
+        }
+        for (flags, step) in [
+            (45, "missing-game"),
+            (101, "missing-java"),
+            (105, "space"),
+            (109, "local-files"),
+            (125, "play"),
+            (77, "refresh"),
+            (79, "files"),
+        ] {
+            assert_eq!(request(&format!("next|{flags}")).unwrap(), step);
         }
     }
     #[test]

@@ -156,6 +156,11 @@ public final class Home extends Activity implements ProgressListener {
           path.lineTo(15, 12);
           path.lineTo(9, 18);
           c.drawPath(path, pen);
+        } else if (kind == 5) {
+          c.drawCircle(12, 7, 4, pen);
+          path.moveTo(3, 21);
+          path.cubicTo(3, 11, 21, 11, 21, 21);
+          c.drawPath(path, pen);
         } else {
           pen.setStyle(Paint.Style.FILL);
           path.moveTo(6, 3);
@@ -224,8 +229,7 @@ public final class Home extends Activity implements ProgressListener {
   private void render() {
     density = getResources().getDisplayMetrics().density;
     p = new Core(this);
-    account = PojavProfile.getCurrentProfileContent(this, null);
-    if (account != null && !account.isMicrosoft) account = null;
+    account = Accounts.current(this);
     Configuration cf = getResources().getConfiguration();
     boolean wide = cf.screenWidthDp >= 620 && cf.screenWidthDp > cf.screenHeightDp;
     int width = Math.min(wide ? 920 : 490, cf.screenWidthDp);
@@ -338,12 +342,19 @@ public final class Home extends Activity implements ProgressListener {
             false);
     stats.setContentDescription("Cấu hình mục tiêu. " + stats.getText());
     body.addView(stats, box(-1, -2, 10));
-    String user = account == null ? "Tài khoản Microsoft" : account.username;
+    boolean local = Accounts.local(account);
+    String user = account == null ? "Chọn tài khoản" : account.username;
     body.addView(
         row(
-            2,
+            account == null || local ? 5 : 2,
             user,
-            account == null ? "Chưa đăng nhập" : account.isDemo() ? "Bản chơi thử" : "Đã đăng nhập",
+            account == null
+                ? "Microsoft hoặc Offline"
+                : local
+                    ? "Offline   ·   Trên máy này"
+                    : account.isDemo()
+                        ? "Microsoft   ·   Chơi thử"
+                        : "Microsoft   ·   Đã đăng nhập",
             this::accountMenu),
         box(-1, -2, 19));
     if (busy) {
@@ -361,7 +372,9 @@ public final class Home extends Activity implements ProgressListener {
       play.addView(glyph(4, INK), box(22, 22, 0));
       TextView btn =
           center(
-              account == null ? "Đăng nhập để chơi" : p.installed() ? "Chơi ngay" : "Tải và chơi",
+              account == null
+                  ? "Chọn tài khoản để chơi"
+                  : local ? "Chơi offline" : p.installed() ? "Chơi ngay" : "Tải và chơi",
               17,
               INK,
               true);
@@ -373,7 +386,8 @@ public final class Home extends Activity implements ProgressListener {
           17,
           0,
           () -> {
-            if (account == null) login();
+            if (account == null) accountMenu();
+            else if (local) advance(false);
             else confirm();
           });
       body.addView(play, box(-1, 57, 15));
@@ -448,8 +462,10 @@ public final class Home extends Activity implements ProgressListener {
     for (int n = Core.VERSIONS.length - 1; n >= 0; n--) {
       final String id = Core.VERSIONS[n];
       boolean current = p.id.equals(id);
-      boolean installed = new File(Tools.DIR_HOME_VERSION, id + "/" + id + ".jar").isFile();
-      String desc = current ? "    ✓   Đang chọn" : installed ? "    ·    Có tệp game" : "";
+      boolean installed = p.installed(id);
+      String desc =
+          (current ? "    ✓" : "")
+              + (installed ? "    ·    Đã cài" : current ? "    Đang chọn" : "");
       option(
           pane,
           id + desc,
@@ -549,7 +565,7 @@ public final class Home extends Activity implements ProgressListener {
   }
 
   private void about() {
-    LinearLayout pane = panel("Lá Launcher  0.1");
+    LinearLayout pane = panel("Lá Launcher  0.1.1");
     pane.addView(
         text(
             "Launcher độc lập cho Minecraft Java Edition. Không liên kết với Mojang hay"
@@ -580,29 +596,151 @@ public final class Home extends Activity implements ProgressListener {
   }
 
   private void accountMenu() {
-    if (account == null) {
-      login();
-      return;
+    LinearLayout pane = panel("Tài khoản");
+    java.util.List<MinecraftAccount> all = Accounts.list();
+    pane.addView(label("OFFLINE"), box(-1, -2, 10));
+    option(pane, "＋  Thêm tài khoản offline", false, () -> offlineEditor(null));
+    for (MinecraftAccount a : all) if (Accounts.local(a)) accountOption(pane, a);
+    if (Accounts.local(account)) {
+      LinearLayout edit = col(false);
+      TextView rename = center("Đổi tên", 14, LIME, true);
+      TextView remove = center("Xóa hồ sơ", 14, 0xffffb5ad, true);
+      action(rename, 0, 12, 0, () -> offlineEditor(account));
+      action(remove, 0, 12, 0, () -> forget(account));
+      edit.addView(rename, weight(46, 0));
+      edit.addView(remove, weight(46, 4));
+      pane.addView(edit, box(-1, -2, 1));
     }
+    pane.addView(
+        text(
+            "Chơi các bản đã cài trên máy. Mỗi tài khoản offline có thế giới riêng.",
+            13,
+            SOFT,
+            false),
+        box(-1, -2, 9));
+    pane.addView(label("MICROSOFT"), box(-1, -2, 21));
+    for (MinecraftAccount a : all) if (a.isMicrosoft) accountOption(pane, a);
+    option(
+        pane,
+        "Đăng nhập Microsoft",
+        false,
+        () -> {
+          sheet.dismiss();
+          login();
+        });
+    if (account != null && account.isMicrosoft)
+      option(pane, "Đăng xuất " + account.username, false, () -> forget(account));
+  }
+
+  private void accountOption(LinearLayout pane, MinecraftAccount a) {
+    boolean selected = account != null && Accounts.key(a).equals(Accounts.key(account));
+    option(pane, a.username + (selected ? "    ✓" : ""), selected, () -> choose(a));
+  }
+
+  private void choose(MinecraftAccount a) {
+    Accounts.select(this, a);
+    sheet.dismiss();
+    render();
+  }
+
+  private void offlineEditor(MinecraftAccount previous) {
+    LinearLayout pane = panel(previous == null ? "Tài khoản offline" : "Đổi tên offline");
+    pane.addView(label("TÊN NGƯỜI CHƠI"), box(-1, -2, 12));
+    EditText name = new EditText(this);
+    name.setSingleLine(true);
+    name.setHint("Ví dụ  CCM_01");
+    name.setContentDescription("Tên người chơi");
+    name.setHintTextColor(SOFT);
+    name.setTextColor(WHITE);
+    name.setTextSize(18);
+    name.setInputType(
+        android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+    name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+    name.setBackground(fill(CARD, 14, EDGE));
+    name.setPadding(dp(15), 0, dp(15), 0);
+    if (previous != null) {
+      name.setText(previous.username);
+      name.selectAll();
+    }
+    pane.addView(name, box(-1, 53, 9));
+    TextView hint = text("3–16 ký tự gồm chữ cái A–Z, chữ số hoặc dấu gạch dưới.", 13, SOFT, false);
+    pane.addView(hint, box(-1, -2, 9));
+    pane.addView(
+        text(
+            previous == null
+                ? "Tên được lưu trên máy. Để chơi offline, hãy tải game bằng tài khoản Microsoft"
+                      + " trước."
+                : "Đổi tên vẫn giữ nguyên thế giới của hồ sơ này.",
+            14,
+            WHITE,
+            false),
+        box(-1, -2, 16));
+    TextView save = center(previous == null ? "Tạo và sử dụng" : "Lưu tên", 16, INK, true);
+    Runnable apply =
+        () -> {
+          try {
+            choose(Accounts.saveLocal(name.getText().toString().trim(), previous));
+          } catch (java.io.IOException e) {
+            hint.setText(e.getMessage());
+            hint.setTextColor(0xffffb5ad);
+            name.requestFocus();
+          }
+        };
+    action(save, LIME, 14, 0, apply);
+    pane.addView(save, box(-1, 52, 18));
+    name.setOnEditorActionListener(
+        (v, action, event) -> {
+          if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+          apply.run();
+          return true;
+        });
+    sheet
+        .getWindow()
+        .setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+    name.requestFocus();
+  }
+
+  private void forget(MinecraftAccount a) {
+    boolean local = Accounts.local(a);
     new AlertDialog.Builder(this)
-        .setTitle(account.username)
+        .setTitle((local ? "Xóa hồ sơ " : "Đăng xuất ") + a.username + "?")
         .setMessage(
-            "Đăng xuất sẽ xóa phiên Microsoft đã lưu trên máy. Thế giới của bạn được giữ lại.")
+            local
+                ? "Thế giới vẫn nằm trong instances/offline/"
+                    + a.profileId
+                    + "/. Tạo lại tên cũ sẽ mở một thư mục mới."
+                : "Xóa phiên Microsoft đã lưu trên máy. Các thế giới và hồ sơ offline vẫn được giữ"
+                      + " lại.")
         .setPositiveButton(
-            "Đăng xuất",
+            local ? "Xóa hồ sơ" : "Đăng xuất",
             (d, i) -> {
-              File saved = new File(Tools.DIR_ACCOUNT_NEW, account.username + ".json");
-              if (saved.exists() && !saved.delete()) {
-                error("Không xóa được phiên đã lưu.");
+              if (!Accounts.remove(this, a)) {
+                error("Không thể xóa hồ sơ đã lưu.");
                 return;
               }
-              PojavProfile.setCurrentProfile(this, null);
-              CookieManager.getInstance().removeAllCookies(null);
-              LauncherPreferences.loadPreferences(this);
+              if (!local) CookieManager.getInstance().removeAllCookies(null);
+              sheet.dismiss();
               render();
             })
-        .setNegativeButton("Đóng", null)
+        .setNegativeButton("Hủy", null)
         .show();
+  }
+
+  private void missingGame() {
+    LinearLayout pane = panel("Chưa cài " + p.id);
+    pane.addView(
+        text(
+            "Tài khoản offline chỉ mở được bản đã cài. Chọn bản khác hoặc dùng Microsoft có quyền"
+                + " chơi để tải bản này trước.",
+            15,
+            WHITE,
+            false),
+        box(-1, -2, 10));
+    option(pane, "Chọn phiên bản", false, this::versions);
+    option(pane, "Đổi tài khoản", false, this::accountMenu);
   }
 
   private void login() {
@@ -642,7 +780,23 @@ public final class Home extends Activity implements ProgressListener {
 
   private void advance(boolean downloaded) {
     boolean valid = account != null && account.expiresAt > System.currentTimeMillis() + 60000;
-    switch (p.step(account != null, valid, downloaded)) {
+    switch (p.step(account != null, valid, downloaded, Accounts.local(account))) {
+      case "missing-game":
+        if (busy) stop();
+        missingGame();
+        break;
+      case "missing-java":
+        if (busy) stop();
+        new AlertDialog.Builder(this)
+            .setTitle("Chưa cài Java " + p.major)
+            .setMessage("Bạn cần kết nối mạng để tải Java một lần trước khi chơi offline.")
+            .setPositiveButton("Tải Java", (d, i) -> getRuntime(false))
+            .setNegativeButton("Để sau", null)
+            .show();
+        break;
+      case "local-files":
+        files(true);
+        break;
       case "login":
         login();
         break;
@@ -668,7 +822,7 @@ public final class Home extends Activity implements ProgressListener {
         getRuntime(true);
         break;
       case "files":
-        files();
+        files(false);
         break;
       case "play":
         launch();
@@ -712,13 +866,18 @@ public final class Home extends Activity implements ProgressListener {
         });
   }
 
-  private void files() {
-    start("Đang chuẩn bị thư viện…");
+  private void files(boolean offline) {
+    start(offline ? "Đang mở bản đã cài…" : "Đang chuẩn bị thư viện…");
     Core current = p;
     worker.execute(
         () -> {
           try {
             JMinecraftVersionList.Version version = Engine.prepare(this, current);
+            if (offline) {
+              Engine.checkLocal(this, current);
+              runOnUiThread(() -> advance(true));
+              return;
+            }
             if (!Tools.isOnline(this) && !current.installed())
               throw new java.io.IOException("Cần có Internet trong lần tải đầu tiên.");
             new MinecraftDownloader()
@@ -733,7 +892,8 @@ public final class Home extends Activity implements ProgressListener {
                           error("Chưa có tệp game. Hãy kiểm tra kết nối.");
                           return;
                         }
-                        current.prefs.edit().putBoolean("done:" + dir, true).apply();
+                        if (Tools.isOnline(Home.this) && account != null && account.isMicrosoft)
+                          current.prefs.edit().putBoolean("done:" + dir, true).apply();
                         runOnUiThread(() -> advance(true));
                       }
 

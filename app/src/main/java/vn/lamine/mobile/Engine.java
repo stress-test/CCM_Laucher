@@ -80,21 +80,41 @@ final class Engine {
     }
   }
 
+  // Use the existing installation only. Never mark a partial install complete from a local session.
+  static void checkLocal(Context ctx, Core p) throws IOException {
+    if (!Accounts.local(Accounts.current(ctx)) || !p.installed() || !p.hasJava())
+      throw new IOException("Thiếu hồ sơ, Java hoặc tệp game đã cài.");
+    File dir = new File(Tools.DIR_HOME_VERSION, p.id);
+    File metadata = new File(dir, p.id + ".json");
+    try (InputStream in = new FileInputStream(metadata)) {
+      JMinecraftVersionList.Version v =
+          Tools.GLOBAL_GSON.fromJson(Tools.read(in), JMinecraftVersionList.Version.class);
+      if (v == null || !p.id.equals(v.id) || v.mainClass == null)
+        throw new IOException("Thông tin bản game không hợp lệ. Hãy tải lại bằng Microsoft.");
+    } catch (com.google.gson.JsonParseException e) {
+      throw new IOException("Tệp thông tin bản game bị lỗi. Hãy tải lại bằng Microsoft.", e);
+    }
+    try (java.util.zip.ZipFile jar = new java.util.zip.ZipFile(new File(dir, p.id + ".jar"))) {
+      if (jar.size() == 0) throw new IOException("Tệp game trống.");
+    }
+    // The game runs in a different process and reads this preference at startup.
+    if (!PojavProfile.getPrefs(ctx).edit().commit())
+      throw new IOException("Không lưu được tài khoản đã chọn.");
+  }
+
   static JMinecraftVersionList.Version prepare(Context ctx, Core p) throws Exception {
     LauncherPreferences.loadPreferences(ctx);
     AsyncAssetManager.prepareLa(ctx);
     LauncherProfiles.load();
-    String key = UUID.nameUUIDFromBytes(("la-" + p.id).getBytes(StandardCharsets.UTF_8)).toString();
+    String prefix = Accounts.instancePrefix(ctx);
+    String key =
+        UUID.nameUUIDFromBytes(("la-" + prefix + p.id).getBytes(StandardCharsets.UTF_8)).toString();
     MinecraftProfile m = MinecraftProfile.createTemplate();
     m.name = "Lá " + p.id;
     m.lastVersionId = p.id;
     m.javaDir = Tools.LAUNCHERPROFILES_RTPREFIX + p.runtime;
     m.pojavRendererName = p.driver;
-    m.gameDir =
-        Tools.LAUNCHERPROFILES_RTPREFIX
-            + "instances/"
-            + (Tools.isDemoProfile(ctx) ? "demo/" : "")
-            + p.id;
+    m.gameDir = Tools.LAUNCHERPROFILES_RTPREFIX + "instances/" + prefix + p.id;
     File dir = Tools.getGameDirPath(m);
     if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Không tạo được thư mục game.");
     File options = new File(dir, "options.txt");

@@ -91,13 +91,17 @@ final class Core {
   }
 
   boolean installed() {
+    return installed(id);
+  }
+
+  boolean installed(String id) {
     File dir = new File(Tools.DIR_HOME_VERSION, id);
     return new File(dir, id + ".jar").length() > 0
         && new File(dir, id + ".json").length() > 0
         && prefs.getBoolean("done:" + dir, false);
   }
 
-  String step(boolean account, boolean valid, boolean downloaded) {
+  String step(boolean account, boolean valid, boolean downloaded, boolean local) {
     long space =
         new File(Tools.DIR_GAME_NEW).exists()
             ? new File(Tools.DIR_GAME_NEW).getUsableSpace()
@@ -109,6 +113,8 @@ final class Core {
                 | (valid ? 2 : 0)
                 | (room ? 4 : 0)
                 | (hasJava() ? 8 : 0)
-                | (downloaded ? 16 : 0)));
+                | (downloaded ? 16 : 0)
+                | (local ? 32 : 0)
+                | (installed() ? 64 : 0)));
   }
 }

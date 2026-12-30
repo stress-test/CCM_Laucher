@@ -7,9 +7,10 @@ import java.util.Arrays;
 import net.kdt.pojavlaunch.*;
 import net.kdt.pojavlaunch.multirt.MultiRTUtils;
 import net.kdt.pojavlaunch.utils.JREUtils;
+import net.kdt.pojavlaunch.value.MinecraftAccount;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 
-/** Isolated debug-only JVM integration test. Does not request account or game data. */
+/** Debug-only JVM integration test. Never passes any Microsoft credentials to the probe. */
 public final class ProbeActivity extends AppCompatActivity {
   public void onCreate(Bundle b) {
     super.onCreate(b);
@@ -22,6 +23,14 @@ public final class ProbeActivity extends AppCompatActivity {
                   throw new IllegalStateException("Install the selected Java first.");
                 if (!Engine.prepare(this, c).id.equals(c.id))
                   throw new IllegalStateException("Manifest");
+                File dir = Tools.getGameDirPath(LauncherProfiles.getCurrentProfile());
+                MinecraftAccount a = Accounts.current(this);
+                boolean offline = Accounts.local(a);
+                if (offline
+                    && (!Tools.isLocalProfile(this)
+                        || !dir.getPath().endsWith("/instances/offline/" + a.profileId + "/" + c.id)
+                        || !"0".equals(a.msaRefreshToken)))
+                  throw new IllegalStateException("Local profile isolation");
                 Tools.copyAssetFile(this, "probe.jar", getCacheDir().toString(), true);
                 Tools.LOCAL_RENDERER = c.driver;
                 Tools.sLwjglVersion = "3.3.3";
@@ -35,12 +44,14 @@ public final class ProbeActivity extends AppCompatActivity {
                 JREUtils.launchJavaVM(
                     this,
                     MultiRTUtils.read(c.runtime),
-                    Tools.getGameDirPath(LauncherProfiles.getCurrentProfile()),
+                    dir,
                     Arrays.asList(
                         "-cp",
                         new File(getCacheDir(), "probe.jar").toString(),
                         "Probe",
-                        new File(getCacheDir(), "test.txt").toString()),
+                        new File(getCacheDir(), "test.txt").toString(),
+                        offline ? a.username : "-",
+                        offline ? a.profileId : "-"),
                     "");
               } catch (Throwable e) {
                 android.util.Log.e("LaTest", "Failed", e);
