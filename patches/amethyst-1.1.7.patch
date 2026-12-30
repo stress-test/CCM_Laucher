@@ -1,0 +1,329 @@
+--- a/net/kdt/pojavlaunch/PojavApplication.java
++++ b/net/kdt/pojavlaunch/PojavApplication.java
+@@ -75,7 +75,7 @@
+ 												originalJNIDirectory.lastIndexOf("/"))
+ 												.concat("/x86");
+ 			}
+-			AsyncAssetManager.unpackRuntime(getAssets());
++			// Lá loads a pinned runtime on demand.
+ 		} catch (Throwable throwable) {
+ 			Intent ferrorIntent = new Intent(this, FatalErrorActivity.class);
+ 			ferrorIntent.putExtra("throwable", throwable);
+--- a/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java
++++ b/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java
+@@ -104,7 +104,7 @@
+                 acc.isMicrosoft = true;
+                 acc.msaRefreshToken = msRefreshToken;
+                 acc.expiresAt = expiresAt;
+-                acc.updateSkinFace();
++                // No third-party skin service.
+                 acc.save();
+ 
+                 if(doneListener != null) {
+@@ -113,7 +113,7 @@
+                 }
+ 
+             }catch (Exception e){
+-                Log.e("MicroAuth", "Exception thrown during authentication", e);
++
+                 if(errorListener != null)
+                     Tools.runOnUiThread(() -> errorListener.onLoginError(e));
+             }
+@@ -123,7 +123,6 @@
+ 
+     public String acquireAccessToken(boolean isRefresh, String authcode) throws IOException, JSONException {
+         URL url = new URL(authTokenUrl);
+-        Log.i("MicrosoftLogin", "isRefresh=" + isRefresh + ", authCode= "+authcode);
+ 
+         String formData = convertToFormData(
+                 "client_id", "00000000402b5328",
+@@ -132,8 +131,6 @@
+                 "redirect_url", "https://login.live.com/oauth20_desktop.srf",
+                 "scope", "service::user.auth.xboxlive.com::MBI_SSL"
+         );
+-
+-        Log.i("MicroAuth", formData);
+ 
+         //да пошла yf[eq1 она ваша джава 11
+         HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+@@ -144,7 +141,7 @@
+         conn.setUseCaches(false);
+         conn.setDoInput(true);
+         conn.setDoOutput(true);
+-        conn.connect();
++        conn.setConnectTimeout(18000); conn.setReadTimeout(30000); conn.connect();
+         try(OutputStream wr = conn.getOutputStream()) {
+             wr.write(formData.getBytes(StandardCharsets.UTF_8));
+         }
+@@ -152,7 +149,7 @@
+             JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+             msRefreshToken = jo.getString("refresh_token");
+             conn.disconnect();
+-            Log.i("MicrosoftLogin","Acess Token = " + jo.getString("access_token"));
++
+             return jo.getString("access_token");
+             //acquireXBLToken(jo.getString("access_token"));
+         }else{
+@@ -175,7 +172,7 @@
+         String req = data.toString();
+         HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+         setCommonProperties(conn, req);
+-        conn.connect();
++        conn.setConnectTimeout(18000); conn.setReadTimeout(30000); conn.connect();
+ 
+         try(OutputStream wr = conn.getOutputStream()) {
+             wr.write(req.getBytes(StandardCharsets.UTF_8));
+@@ -183,7 +180,7 @@
+         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+             JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+             conn.disconnect();
+-            Log.i("MicrosoftLogin","Xbl Token = "+jo.getString("Token"));
++
+             return jo.getString("Token");
+             //acquireXsts(jo.getString("Token"));
+         }else{
+@@ -204,11 +201,11 @@
+         data.put("TokenType", "JWT");
+ 
+         String req = data.toString();
+-        Log.i("MicroAuth", req);
++
+         HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+         setCommonProperties(conn, req);
+-        Log.i("MicroAuth", conn.getRequestMethod());
+-        conn.connect();
++
++        conn.setConnectTimeout(18000); conn.setReadTimeout(30000); conn.connect();
+ 
+         try(OutputStream wr = conn.getOutputStream()) {
+             wr.write(req.getBytes(StandardCharsets.UTF_8));
+@@ -219,7 +216,7 @@
+             String uhs = jo.getJSONObject("DisplayClaims").getJSONArray("xui").getJSONObject(0).getString("uhs");
+             String token = jo.getString("Token");
+             conn.disconnect();
+-            Log.i("MicrosoftLogin","Xbl Xsts = " + token + "; Uhs = " + uhs);
++
+             return new String[]{uhs, token};
+             //acquireMinecraftToken(uhs,jo.getString("Token"));
+         }else if(conn.getResponseCode() == 401) {
+@@ -245,7 +242,7 @@
+         String req = data.toString();
+         HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+         setCommonProperties(conn, req);
+-        conn.connect();
++        conn.setConnectTimeout(18000); conn.setReadTimeout(30000); conn.connect();
+ 
+         try(OutputStream wr = conn.getOutputStream()) {
+             wr.write(req.getBytes(StandardCharsets.UTF_8));
+@@ -255,7 +252,7 @@
+             expiresAt = System.currentTimeMillis() + 86400000;
+             JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+             conn.disconnect();
+-            Log.i("MicrosoftLogin","MC token: "+jo.getString("access_token"));
++
+             mcToken = jo.getString("access_token");
+             //checkMcProfile(jo.getString("access_token"));
+             return jo.getString("access_token");
+@@ -276,7 +273,7 @@
+             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+             conn.setRequestProperty("Authorization", "Bearer " + mcAccessToken);
+             conn.setUseCaches(false);
+-            conn.connect();
++            conn.setConnectTimeout(18000); conn.setReadTimeout(30000); conn.connect();
+             if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+                 s = Tools.read(conn.getInputStream());
+                 conn.disconnect();
+@@ -321,7 +318,7 @@
+             }
+         }
+         catch (JSONException e){
+-            Log.w("MicrosoftLogin", "Either the Auth API was changed or this account does not own Minecraft! Assuming the latter.");
++
+             doesOwnGame = false;
+         }
+ 
+@@ -336,12 +333,12 @@
+             HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+             conn.setRequestProperty("Authorization", "Bearer " + mcAccessToken);
+             conn.setUseCaches(false);
+-            conn.connect();
++            conn.setConnectTimeout(18000); conn.setReadTimeout(30000); conn.connect();
+ 
+             if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+                 String s= Tools.read(conn.getInputStream());
+                 conn.disconnect();
+-                Log.i("MicrosoftLogin","profile:" + s);
++
+                 JSONObject jsonObject = new JSONObject(s);
+                 String name = (String) jsonObject.get("name");
+                 String uuid = (String) jsonObject.get("id");
+@@ -350,17 +347,17 @@
+                 );
+                 doesOwnGame = true;
+                 hasProfile = true;
+-                Log.i("MicrosoftLogin","UserName = " + name);
+-                Log.i("MicrosoftLogin","Uuid Minecraft = " + uuidDashes);
++
++
+                 mcName = name;
+                 mcUuid = uuidDashes;
+                 break;
+             } else if (conn.getResponseCode() == 404){
+-                Log.i("MicrosoftLogin","It seems that this Microsoft Account does not have a Minecraft profile, checking for ownership.");
++
+                 hasProfile = false;
+                 break;
+             } else if (conn.getResponseCode() == 401){
+-                Log.e("MicrosoftLogin", "You screwed up the auth code somewhere");
++
+                 throw getResponseThrowable(conn);
+             } else if (retryCount == 4) {
+                 throw getResponseThrowable(conn);
+@@ -388,7 +385,7 @@
+             conn.setRequestProperty("Content-Length", Integer.toString(formData.getBytes(StandardCharsets.UTF_8).length));
+             conn.setRequestMethod("POST");
+         }catch (ProtocolException e) {
+-            Log.e("MicrosoftAuth", e.toString());
++
+         }
+         conn.setUseCaches(false);
+         conn.setDoInput(true);
+@@ -411,7 +408,7 @@
+     }
+ 
+     private RuntimeException getResponseThrowable(HttpURLConnection conn) throws IOException {
+-        Log.i("MicrosoftLogin", "Error code: " + conn.getResponseCode() + ": " + conn.getResponseMessage());
++
+         if(conn.getResponseCode() == 429) {
+             return new PresentedException(R.string.microsoft_login_retry_later);
+         }
+--- a/net/kdt/pojavlaunch/multirt/MultiRTUtils.java
++++ b/net/kdt/pojavlaunch/multirt/MultiRTUtils.java
+@@ -251,12 +251,16 @@
+             ProgressLayout.setProgress(ProgressLayout.UNPACK_RUNTIME, 100, R.string.global_unpacking, tarEntryName);
+ 
+             File destPath = new File(dest, tarEntry.getName());
++            String prefix = dest.getCanonicalPath() + File.separator;
++            if(!destPath.getCanonicalPath().equals(dest.getCanonicalPath()) && !destPath.getCanonicalPath().startsWith(prefix)) throw new IOException("Outside runtime");
+             net.kdt.pojavlaunch.utils.FileUtils.ensureParentDirectory(destPath);
+             if (tarEntry.isSymbolicLink()) {
+                 try {
+                     // android.system.Os
+                     // Libcore one support all Android versions
+-                    Os.symlink(tarEntry.getName(), tarEntry.getLinkName());
++                    File link = new File(destPath.getParentFile(),tarEntry.getLinkName());
++                    if(!new File(tarEntry.getLinkName()).isAbsolute() && link.getCanonicalPath().startsWith(prefix))
++                        Os.symlink(tarEntry.getLinkName(),destPath.getAbsolutePath());
+                 } catch (Throwable e) {
+                     Log.e("MultiRT", e.toString());
+                 }
+--- a/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java
++++ b/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java
+@@ -99,11 +99,11 @@
+                 // we repack them to a single file here
+                 unpackLwjglNatives(ctx);
+                 unpackComponent(ctx, "lwjgl3/3.3.3", false);
+-                unpackComponent(ctx, "lwjgl3/3.4.1", false);
++                
+                 unpackComponent(ctx, "security", true);
+                 unpackComponent(ctx, "arc_dns_injector", true);
+                 unpackComponent(ctx, "methods_injector_agent", true);
+-                unpackComponent(ctx, "forge_installer", true);
++                
+             } catch (IOException e) {
+                 Log.e("AsyncAssetManager", "Failed to unpack components !",e );
+             }
+@@ -117,7 +117,7 @@
+         String rootDir = Tools.DIR_DATA;
+         String sArch = archAsStringAndroid(getDeviceArchitecture());
+ 
+-        String[] lwjglVersions = {"3.3.3", "3.4.1"};
++        String[] lwjglVersions = {"3.3.3"};
+         for (String lwjglVer : lwjglVersions) {
+             File versionFile = new File(Tools.DIR_GAME_HOME + String.format("/lwjgl3/%s/version", lwjglVer));
+             InputStream is = am.open("components/lwjgl3/" + lwjglVer + "/version");
+@@ -154,7 +154,7 @@
+             if (versionFile.getParentFile().exists() && versionFile.getParentFile().isDirectory()) {
+                 FileUtils.deleteDirectory(versionFile.getParentFile());
+             }
+-            versionFile.getParentFile().mkdir();
++            versionFile.getParentFile().mkdirs();
+ 
+             Log.i("UnpackPrep", component + ": Pack was installed manually, or does not exist, unpacking new...");
+             String[] fileList = am.list("components/" + component);
+@@ -169,7 +169,7 @@
+                 if (versionFile.getParentFile().exists() && versionFile.getParentFile().isDirectory()) {
+                     FileUtils.deleteDirectory(versionFile.getParentFile());
+                 }
+-                versionFile.getParentFile().mkdir();
++                versionFile.getParentFile().mkdirs();
+ 
+                 String[] fileList = am.list("components/" + component);
+                 for (String fileName : fileList) {
+@@ -180,4 +180,18 @@
+             }
+         }
+     }
++
++    // Synchronous variant for Lá's single background preparation task. Propagate I/O failures.
++    public static void prepareLa(Context ctx) throws IOException {
++        Tools.copyAssetFile(ctx,"default.json",Tools.CTRLMAP_PATH,false);
++        Tools.copyAssetFile(ctx,"launcher_profiles.json",Tools.DIR_GAME_NEW,false);
++        Tools.copyAssetFile(ctx,"resolv.conf",Tools.DIR_DATA,false);
++        unpackComponent(ctx,"caciocavallo",false);
++        unpackComponent(ctx,"caciocavallo17",false);
++        unpackLwjglNatives(ctx);
++        unpackComponent(ctx,"lwjgl3/3.3.3",false);
++        unpackComponent(ctx,"security",true);
++        unpackComponent(ctx,"arc_dns_injector",true);
++        unpackComponent(ctx,"methods_injector_agent",true);
++    }
+ }
+--- a/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
++++ b/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
+@@ -106,7 +106,7 @@
+                         listener.onDownloadDone();
+                     } catch (Exception e) {
+                         String tryagain = !isOnline ? "Please ensure you have an internet connection" : "Please try again on your Microsoft Account";
+-                        Tools.showErrorRemote(versionMessage + " is not currently installed. "+ tryagain, e);
++                        listener.onDownloadFailed(new IOException("Cần kết nối mạng để tải lại phiên bản này.", e));
+                     }
+                 }else {
+                 downloadGame(activity, version, realVersion);
+@@ -155,7 +155,7 @@
+ 
+         try {
+             while (mDownloaderThreadException.get() == null &&
+-                    !downloaderPool.awaitTermination(33, TimeUnit.MILLISECONDS)) {
++                    !downloaderPool.awaitTermination(200, TimeUnit.MILLISECONDS)) {
+                 double speed = speedCalculator.feed(mInternetUsageCounter.get()) / ONE_MEGABYTE;
+                 if(mUseFileCounter) reportProgressFileCounter(speed);
+                 else reportProgressSizeCounter(speed);
+@@ -170,7 +170,7 @@
+         }catch (InterruptedException e) {
+             // Interrupted while waiting, which means that the download was cancelled.
+             // Kill all downloading threads immediately, and ignore any exceptions thrown by them
+-            downloaderPool.shutdownNow();
++            downloaderPool.shutdownNow(); throw new IOException("Đã ngắt quá trình tải.",e);
+         }
+     }
+ 
+--- a/net/kdt/pojavlaunch/utils/JREUtils.java
++++ b/net/kdt/pojavlaunch/utils/JREUtils.java
+@@ -336,7 +336,7 @@
+         purgeArg(userArgs, "-XX:ActiveProcessorCount");
+ 
+         //Add automatically generated args
+-        userArgs.add("-Xms" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
++        userArgs.add("-Xms" + Math.min(256, LauncherPreferences.PREF_RAM_ALLOCATION / 4) + "M");
+         userArgs.add("-Xmx" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
+         if(LOCAL_RENDERER != null) userArgs.add("-Dorg.lwjgl.opengl.libname=" + graphicsLib);
+ 
+@@ -356,7 +356,6 @@
+ 
+         userArgs.addAll(JVMArgs);
+         activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,LauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
+-        System.out.println(JVMArgs);
+ 
+         initJavaRuntime(runtimeHome);
+         JREUtils.setupExitMethod(activity.getApplication());

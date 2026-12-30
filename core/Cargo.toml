@@ -1,0 +1,18 @@
+[package]
+name = "lamine"
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib","rlib"]
+
+[dependencies]
+jni-sys = "=0.3.0"
+
+[profile.release]
+opt-level = "z"
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true
