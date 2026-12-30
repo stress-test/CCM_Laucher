@@ -5,24 +5,34 @@
 ![Rust](https://img.shields.io/badge/Rust-1.85.1-894E39)
 [![LGPLv3](https://img.shields.io/badge/license-LGPLv3-blue)](LICENSE)
 
-**[⬇ Tải APK v0.1.0 · Android ARM64 · 16,52 MiB](https://github.com/stress-test/CCM_Laucher/releases/download/v0.1.0/CCM-Launcher-0.1.0-arm64.apk)**  ·  [Xem Releases](https://github.com/stress-test/CCM_Laucher/releases)
+**[⬇ Tải APK v0.1.1 · Android ARM64 · 16,53 MiB](https://github.com/stress-test/CCM_Laucher/releases/download/v0.1.1/CCM-Launcher-0.1.1-arm64.apk)**  ·  [Xem Releases](https://github.com/stress-test/CCM_Laucher/releases)
 
-Launcher Minecraft Java Edition cho Android, giao diện tiếng Việt. Tên hiển thị trên điện thoại là **Lá Launcher**. Bản thử nghiệm 0.1.0 dùng Rust để chọn Java, giới hạn bộ nhớ, áp dụng cấu hình đồ họa và quyết định bước khởi chạy. Phần Android dùng Java và bộ chạy game Amethyst/PojavLauncher.
+Launcher Minecraft Java Edition cho Android, giao diện tiếng Việt. Tên hiển thị trên điện thoại là **Lá Launcher**. Bản thử nghiệm 0.1.1 dùng Rust để chọn Java, giới hạn bộ nhớ, áp dụng cấu hình đồ họa và quyết định bước khởi chạy. Phần Android dùng Java và bộ chạy game Amethyst/PojavLauncher.
 
 <p align="center">
-  <img src="docs/home.png" width="34%" alt="Màn hình chính của Lá Launcher">
+  <img src="docs/home.png" width="30%" alt="Màn hình chính của Lá Launcher">
   &nbsp;
-  <img src="docs/settings.png" width="34%" alt="Chỉnh RAM, độ phân giải và trình kết xuất">
+  <img src="docs/accounts.png" width="30%" alt="Chọn tài khoản offline hoặc Microsoft">
+  &nbsp;
+  <img src="docs/settings.png" width="30%" alt="Chỉnh RAM, độ phân giải và trình kết xuất">
 </p>
 
 ## Cài và chơi
 
-1. Mở [Releases](https://github.com/stress-test/CCM_Laucher/releases/tag/v0.1.0), trong **Assets** chọn [CCM-Launcher-0.1.0-arm64.apk](https://github.com/stress-test/CCM_Laucher/releases/download/v0.1.0/CCM-Launcher-0.1.0-arm64.apk) và cài trên điện thoại Android 10 trở lên có hỗ trợ ARM64. Bản này dùng chữ ký thử nghiệm.
+1. Mở [Releases](https://github.com/stress-test/CCM_Laucher/releases/tag/v0.1.1), trong **Assets** chọn [CCM-Launcher-0.1.1-arm64.apk](https://github.com/stress-test/CCM_Laucher/releases/download/v0.1.1/CCM-Launcher-0.1.1-arm64.apk) và cài trên điện thoại Android 10 trở lên có hỗ trợ ARM64. Bản này dùng chữ ký thử nghiệm.
 2. Chọn phiên bản Vanilla. Với máy ít RAM, thử **1.16.5** và **Tiết kiệm** trước. Nhấn **Tải trước Java** nếu muốn chuẩn bị bộ chạy mà chưa đăng nhập.
-3. Nhấn **Đăng nhập để chơi** và dùng tài khoản Microsoft có quyền chơi Minecraft Java Edition. Sau khi đăng nhập, chọn **Tải và chơi**. Lần đầu cần mạng và nên để trống ít nhất 1 GB. Giữ ứng dụng mở trong lúc tải.
+3. Nhấn **Chọn tài khoản → Đăng nhập Microsoft** và dùng tài khoản Microsoft có quyền chơi Minecraft Java Edition. Sau khi đăng nhập, chọn **Tải và chơi**. Lần đầu cần mạng và nên để trống ít nhất 1 GB. Giữ ứng dụng mở trong lúc tải.
 4. Khi đổi phiên bản, launcher dùng thư mục thế giới riêng. Sao lưu thư mục `Android/data/vn.lamine.mobile/files/instances/` trước khi gỡ app hoặc chuyển giữa các APK có chữ ký khác nhau.
 
 APK chỉ chứa launcher và thư viện tương thích. Java và dữ liệu game được tải riêng. Không cần cài một ứng dụng launcher khác.
+
+## Chơi offline
+
+1. Chạm vào ô tài khoản, chọn **＋ Thêm tài khoản offline**. Bạn có thể tạo hồ sơ ngay cả khi mất mạng.
+2. Nhập tên dài 3–16 ký tự gồm chữ cái A–Z, a–z, chữ số hoặc dấu gạch dưới. Nhấn **Tạo và sử dụng**.
+3. Chọn phiên bản đã cài và bấm **Chơi offline**. Để tải game lần đầu, cần dùng tài khoản Microsoft có quyền chơi và cài Java tương ứng. Hồ sơ offline không dùng được cho máy chủ yêu cầu xác thực Microsoft.
+
+Mở lại ô tài khoản để chuyển hồ sơ hoặc đổi tên. Đổi tên giữ nguyên thế giới. Các thế giới offline lưu riêng tại `instances/offline/<UUID>/<phiên bản>/`. Xóa hồ sơ giữ lại thư mục này. Nếu tạo lại cùng tên, bạn sẽ có UUID mới.
 
 ## Phiên bản trong danh sách
 
@@ -57,7 +67,8 @@ rustup target add aarch64-linux-android
 
 ## Trạng thái kiểm thử
 
-- Sáu bài kiểm thử Rust chạy trên máy build.
+- Tám bài kiểm thử Rust chạy trên máy build.
+- Khi tắt Wi-Fi và dữ liệu di động trên máy ảo Android 11, đã tạo hai hồ sơ offline, chọn lại hồ sơ sau khi khởi động lại ứng dụng và xác nhận Java 8 nhận đúng thông tin hồ sơ trong thư mục riêng bằng chương trình kiểm thử.
 - Đã cài bản thử nghiệm trên máy ảo Android 11 x86_64, đổi phiên bản, lưu cấu hình, cài Java 8 từ gói đã tải sẵn và chạy chương trình Java kiểm thử qua JVM tích hợp.
 - Chưa xác minh đăng nhập Microsoft, tải toàn bộ game, vào thế giới hoặc đo FPS trên điện thoại ARM64. Một số thư viện native của dự án gốc dùng căn chỉnh 4 KB. Chưa xác minh máy có trang nhớ 16 KB.
 
