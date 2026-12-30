@@ -5,6 +5,8 @@
 ![Rust](https://img.shields.io/badge/Rust-1.85.1-894E39)
 [![LGPLv3](https://img.shields.io/badge/license-LGPLv3-blue)](LICENSE)
 
+**[⬇ Tải APK v0.1.0 · Android ARM64 · 16,52 MiB](https://github.com/stress-test/CCM_Laucher/releases/download/v0.1.0/CCM-Launcher-0.1.0-arm64.apk)**  ·  [Xem Releases](https://github.com/stress-test/CCM_Laucher/releases)
+
 Launcher Minecraft Java Edition cho Android, giao diện tiếng Việt. Tên hiển thị trên điện thoại là **Lá Launcher**. Bản thử nghiệm 0.1.0 dùng Rust để chọn Java, giới hạn bộ nhớ, áp dụng cấu hình đồ họa và quyết định bước khởi chạy. Phần Android dùng Java và bộ chạy game Amethyst/PojavLauncher.
 
 <p align="center">
@@ -15,7 +17,7 @@ Launcher Minecraft Java Edition cho Android, giao diện tiếng Việt. Tên hi
 
 ## Cài và chơi
 
-1. Mở [GitHub Actions](https://github.com/stress-test/CCM_Laucher/actions/workflows/android.yml). Trong lần chạy thành công, tải **CCM-Launcher-arm64-v8a-debug** cho điện thoại Android 64 bit hoặc **CCM-Launcher-x86_64-debug** cho máy ảo. Giải nén rồi cài APK. Bản CI dùng chữ ký thử nghiệm và có thể thay đổi giữa các lần build.
+1. Mở [Releases](https://github.com/stress-test/CCM_Laucher/releases/tag/v0.1.0), trong **Assets** chọn [CCM-Launcher-0.1.0-arm64.apk](https://github.com/stress-test/CCM_Laucher/releases/download/v0.1.0/CCM-Launcher-0.1.0-arm64.apk) và cài trên điện thoại Android 10 trở lên có hỗ trợ ARM64. Bản này dùng chữ ký thử nghiệm.
 2. Chọn phiên bản Vanilla. Với máy ít RAM, thử **1.16.5** và **Tiết kiệm** trước. Nhấn **Tải trước Java** nếu muốn chuẩn bị bộ chạy mà chưa đăng nhập.
 3. Nhấn **Đăng nhập để chơi** và dùng tài khoản Microsoft có quyền chơi Minecraft Java Edition. Sau khi đăng nhập, chọn **Tải và chơi**. Lần đầu cần mạng và nên để trống ít nhất 1 GB. Giữ ứng dụng mở trong lúc tải.
 4. Khi đổi phiên bản, launcher dùng thư mục thế giới riêng. Sao lưu thư mục `Android/data/vn.lamine.mobile/files/instances/` trước khi gỡ app hoặc chuyển giữa các APK có chữ ký khác nhau.
@@ -37,6 +39,8 @@ APK chỉ chứa launcher và thư viện tương thích. Java và dữ liệu g
 | Sắc nét | 90% | 90 | 9 chunks |
 
 Rust hạ tầm nhìn khi RAM cấp cho Java thấp. Mức FPS trên giao diện là giới hạn đặt trong cấu hình. Tốc độ thực tế tùy GPU, bộ nhớ, bản game và nhiệt độ thiết bị. Vào **Tùy chỉnh** để đổi RAM, độ phân giải hoặc chuyển giữa Krypton và MobileGlues.
+
+Các bản debug dành cho nhà phát triển có trong [GitHub Actions](https://github.com/stress-test/CCM_Laucher/actions/workflows/android.yml). Chọn x86_64 cho máy ảo. Chữ ký debug có thể khác bản tải từ Releases.
 
 ## Build trên Linux
 

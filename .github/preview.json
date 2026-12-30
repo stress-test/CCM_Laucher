@@ -1,0 +1,14 @@
+{
+  "version": "0.1.0",
+  "source": "b12147aaef7285c38626825f2739eeb132d5df63",
+  "sha256": "4d9beceae6b09ad532862e38a1efabab05273d2baddb650c9655b6118b8e3670",
+  "certificate": "15446e88ecc14bbf37d6fb867a9892e2d2e587d6859f09a7ea15e8e80878c5e9",
+  "blobs": [
+    "e70f5badf74b4590edf58d7c43c448408ddf91e3",
+    "291030bbdf2b3224a6b48ad96437a6e4072e2225",
+    "c914f2f447dcaa6f2b2623d4e2d5d486a30e70a2",
+    "efe4414b1ccfef700c70e1c12ae4b8739c28a3c2",
+    "09bede777eb84f13219dfd849a4e66fe431e64b2",
+    "cf3b937088ef8e74dadcb56c1b86d4c41083909d"
+  ]
+}

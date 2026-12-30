@@ -1,0 +1,74 @@
+name: Publish Android preview
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/preview.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publish-android-preview
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'stress-test/CCM_Laucher'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify source and fetch the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          spec=.github/preview.json
+          version=$(jq -er .version "$spec")
+          source_sha=$(jq -er .source "$spec")
+          digest=$(jq -er .sha256 "$spec")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+          git merge-base --is-ancestor "$source_sha" HEAD
+          git show "$source_sha:app/build.gradle" | grep -F "versionName \"$version\""
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
+            echo "Tag v$version already exists. Existing releases are never replaced."
+            exit 1
+          fi
+          apk="CCM-Launcher-$version-arm64.apk"
+          : > "$apk"
+          for blob in $(jq -er '.blobs[]' "$spec"); do
+            [[ "$blob" =~ ^[0-9a-f]{40}$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content | base64 --decode >> "$apk"
+          done
+          echo "$digest  $apk" > "$apk.sha256"
+          sha256sum -c "$apk.sha256"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
+      - name: Check Android signature, version and ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/cert.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $(jq -er .certificate .github/preview.json)" "$RUNNER_TEMP/cert.txt"
+          "$bt/zipalign" -c 4 "$APK"
+          "$bt/aapt" dump badging "$APK" > "$RUNNER_TEMP/package.txt"
+          grep -F "package: name='vn.lamine.mobile'" "$RUNNER_TEMP/package.txt" | grep -F "versionName='$VERSION'"
+          python3 qa/check_apk.py "$APK" arm64-v8a release
+      - name: Publish the verified APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" "$APK" "$APK.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" --prerelease --title "CCM Launcher v$VERSION · Android ARM64" \
+            --notes-file .github/preview.md

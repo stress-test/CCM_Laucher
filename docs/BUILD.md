@@ -50,3 +50,12 @@ keytool -genkeypair -keystore "$HOME/keys/ccm.jks" -alias ccm \
 ```
 
 Các bản cập nhật cài đè cần dùng cùng khóa. Tuyệt đối không commit keystore hoặc mật khẩu. Workflow CI tạo bản debug, không nắm khóa phát hành.
+
+## Đăng bản thử nghiệm lên Releases
+
+Workflow `Publish Android preview` chạy khi `.github/preview.json` thay đổi trên `main`. Chỉ dùng APK đã ký và đã kiểm tra trên máy build. Khóa ký luôn ở ngoài GitHub.
+
+1. Chọn commit mã nguồn trên `main` đã qua CI. Đối chiếu phiên bản với `versionName` rồi build và ký như trên.
+2. Dùng GitHub Git Blobs API để tạo blob từ APK đã ký, có thể chia thành nhiều phần theo thứ tự. Không đưa tệp nhị phân vào lịch sử nhánh. Blob tạm có thể bị thu hồi nên hãy giữ bản gốc và đăng ngay sau khi tải lên.
+3. Cập nhật ghi chú trong `.github/preview.md` và liên kết README. Trong `.github/preview.json`, điền phiên bản, commit nguồn, SHA-256 của toàn bộ APK, SHA-256 của chứng chỉ ký và các mã blob theo thứ tự. Kiểm tra các giá trị trước khi gửi lên `main`.
+4. Workflow kiểm tra SHA-256, chứng chỉ, phiên bản, cấu trúc APK rồi tạo bản thử nghiệm ở commit nguồn và đính kèm tệp kiểm tra. Nếu tag đã tồn tại, workflow dừng để tránh ghi đè bản đã phát hành.
